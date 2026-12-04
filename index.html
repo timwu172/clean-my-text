@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CleanMyText · 一键清洗网页文字</title>
+<meta name="description" content="去除多余空行、全角转半角、中英文之间自动加空格。纯前端运行，文字不会上传到任何服务器。">
+<meta property="og:title" content="CleanMyText · 一键清洗网页文字">
+<meta property="og:description" content="粘贴 → 一键清洗 → 复制。纯前端，不上传。">
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --ink: #1a1d23;
+    --muted: #6b7280;
+    --line: #e4e7ec;
+    --accent: #4f46e5;
+    --accent-soft: #eef0ff;
+    --ok: #067647;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1014;
+      --card: #161920;
+      --ink: #e7e9ee;
+      --muted: #98a1b0;
+      --line: #262a33;
+      --accent: #8b93ff;
+      --accent-soft: #1d2030;
+      --ok: #4ade80;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 22px 24px 14px;
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  header h1 {
+    font-size: 20px;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  header h1 span { color: var(--accent); }
+  header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 24px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+  }
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color .15s, background .15s;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip input { display: none; }
+  .chip .dot {
+    width: 14px; height: 14px;
+    border-radius: 4px;
+    border: 1.5px solid var(--line);
+    display: grid; place-items: center;
+    font-size: 10px;
+    line-height: 1;
+    color: transparent;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .chip input:checked + .dot {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+
+  .panes {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    min-height: 0;
+  }
+  @media (max-width: 860px) {
+    .panes { grid-template-columns: 1fr; }
+    body { height: auto; }
+  }
+  .pane {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    min-height: 260px;
+    overflow: hidden;
+  }
+  .pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .pane-head b { color: var(--ink); font-weight: 600; font-size: 13px; }
+  .pane-head .actions { display: flex; gap: 6px; }
+  textarea, pre {
+    margin: 0;
+    padding: 14px 16px;
+    border: 0;
+    outline: none;
+    resize: none;
+    flex: 1;
+    min-height: 0;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.65;
+    background: transparent;
+    color: var(--ink);
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow: auto;
+    tab-size: 4;
+  }
+  textarea::placeholder { color: var(--muted); opacity: .7; }
+  button {
+    font: inherit;
+    font-size: 12.5px;
+    padding: 5px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  button.primary:hover { filter: brightness(1.08); color: #fff; }
+  button.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+  footer {
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 10px 24px 16px;
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  footer b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .hint { margin-left: auto; }
+  kbd {
+    font-family: var(--mono);
+    font-size: 11px;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    padding: 1px 5px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Clean<span>My</span>Text</h1>
+  <p>粘贴 → 一键清洗 → 复制。纯前端运行，文字不会离开你的浏览器。</p>
+</header>
+
+<main>
+  <section class="options" id="options"></section>
+
+  <section class="panes">
+    <div class="pane">
+      <div class="pane-head">
+        <b>原文</b>
+        <div class="actions">
+          <button id="btn-sample" type="button">示例</button>
+          <button id="btn-clear" type="button">清空</button>
+        </div>
+      </div>
+      <textarea id="input" placeholder="从网页、PDF、微信里复制一段文字，粘贴到这里…" spellcheck="false"></textarea>
+    </div>
+
+    <div class="pane">
+      <div class="pane-head">
+        <b>清洗后</b>
+        <div class="actions">
+          <button id="btn-copy" class="primary" type="button">复制结果</button>
+        </div>
+      </div>
+      <pre id="output" aria-live="polite"></pre>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>字符 <b id="stat-chars">0</b></span>
+  <span>行数 <b id="stat-lines">0</b></span>
+  <span>空行 <b id="stat-blank">0</b></span>
+  <span>汉字 <b id="stat-cjk">0</b></span>
+  <span class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 复制</span>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var OPTIONS = [
+    { id: "trimLines",    label: "去行首尾空格", desc: "每行开头和结尾的空白", on: true },
+    { id: "trimDoc",      label: "去首尾空行",   desc: "文档开头和结尾的空行", on: true },
+    { id: "collapse",     label: "合并连续空行", desc: "多个空行压成一个", on: true },
+    { id: "invisible",    label: "移除不可见字符", desc: "零宽字符、BOM、软连字符等", on: true },
+    { id: "fullToHalf",   label: "全角转半角",   desc: "ＡＢＣ１２３，。→ ABC123,.", on: false },
+    { id: "quotes",       label: "引号转直引号", desc: "“ ” ‘ ’ → \" '", on: false },
+    { id: "cjkSpace",     label: "中英文加空格", desc: "在中文和英文/数字之间插空格", on: false },
+    { id: "mergeWrap",    label: "合并硬换行",   desc: "把被换行拆断的句子接回去", on: false },
+    { id: "extraSpaces",  label: "合并多余空格", desc: "行内连续空格压成一个", on: false },
+    { id: "dedupe",       label: "去重复行",     desc: "删除内容完全相同的行", on: false }
+  ];
+
+  var state = {};
+  OPTIONS.forEach(function (o) { state[o.id] = o.on; });
+
+  /* ---------- 纯函数：清洗管线 ---------- */
+
+  function stripInvisible(s) {
+    // 零宽、方向控制符、BOM、软连字符
+    s = s.replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD\u180E]/g, "");
+    // 除 \n \t 之外的控制字符
+    s = s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+    return s;
+  }
+
+  // 中文标点没有"全角 ASCII"对应物，需要单独映射
+  var CJK_PUNCT = {
+    "\u3002": ".",  "\u3001": ",",  "\u300A": "<",  "\u300B": ">",
+    "\u3008": "<",  "\u3009": ">",  "\u3010": "[",  "\u3011": "]",
+    "\u201C": '"',  "\u201D": '"',  "\u2018": "'",  "\u2019": "'",
+    "\u2014": "-",  "\u2026": "...", "\u00B7": ".", "\uFF5E": "~"
+  };
+
+  function toHalfWidth(s) {
+    var out = "";
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      var c = s.charCodeAt(i);
+      if (c === 0x3000) {                       // 表意空格
+        out += " ";
+      } else if (c >= 0xFF01 && c <= 0xFF5E) {  // 全角 ASCII
+        out += String.fromCharCode(c - 0xFEE0);
+      } else if (CJK_PUNCT[ch] !== undefined) { // 中文标点
+        out += CJK_PUNCT[ch];
+      } else {
+        out += ch;
+      }
+    }
+    return out;
+  }
+
+  function straightQuotes(s) {
+    return s
+      .replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
+      .replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'");
+  }
+
+  var CJK = "\u4E00-\u9FFF\u3400-\u4DBF\u3040-\u30FF\uAC00-\uD7AF";
+  var LATIN = "A-Za-z0-9";
+
+  function addCjkSpace(s) {
+    var re1 = new RegExp("([" + CJK + "])([" + LATIN + "])", "g");
+    var re2 = new RegExp("([" + LATIN + "])([" + CJK + "])", "g");
+    var re3 = new RegExp("([" + CJK + "])([%$\\)\\]\\}\\,\\.\\;\\:\\!\\?])", "g");
+    var re4 = new RegExp("([\\(\\[\\{])([" + CJK + "])", "g");
+    return s
+      .replace(re1, "$1 $2")
+      .replace(re2, "$1 $2")
+      .replace(re3, "$1$2")
+      .replace(re4, "$1$2");
+  }
+
+  // 行尾是句末标点（中英文都算）、下一行是空行/列表/标题时，不合并
+  var TERMINAL = /[。！？；：…\.\!\?\;\:,"'）)\]】」』》>]$/;
+  var LISTY = /^(\s*[-*+•·>|]|\s*\d+[.)、]|\s*#{1,6}\s|\s*```|\s*\|)/;
+
+  function mergeHardWrap(s) {
+    var lines = s.split("\n");
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var cur = lines[i];
+      while (i + 1 < lines.length) {
+        var next = lines[i + 1];
+        if (cur.trim() === "" || next.trim() === "") break;
+        if (TERMINAL.test(cur)) break;
+        if (LISTY.test(next)) break;
+        var needSpace = /[A-Za-z0-9,;:]$/.test(cur) && /^[A-Za-z0-9]/.test(next.trim());
+        cur = cur.replace(/\s+$/, "") + (needSpace ? " " : "") + next.trim();
+        i++;
+      }
+      out.push(cur);
+    }
+    return out.join("\n");
+  }
+
+  function collapseBlank(s) {
+    return s.replace(/\n{3,}/g, "\n\n");
+  }
+
+  function trimDoc(s) {
+    return s.replace(/^\s*\n+/, "").replace(/\n+\s*$/, "");
+  }
+
+  function clean(text) {
+    var s = text.replace(/\r\n?/g, "\n");
+
+    if (state.invisible) s = stripInvisible(s);
+    if (state.fullToHalf) s = toHalfWidth(s);
+    if (state.quotes) s = straightQuotes(s);
+    if (state.trimLines) s = s.split("\n").map(function (l) { return l.replace(/^[ \t\u3000]+|[ \t\u3000]+$/g, ""); }).join("\n");
+    if (state.extraSpaces) s = s.split("\n").map(function (l) { return l.replace(/([^\s])[ \t]{2,}/g, "$1 "); }).join("\n");
+    if (state.mergeWrap) s = mergeHardWrap(s);
+    if (state.cjkSpace) s = addCjkSpace(s);
+    if (state.dedupe) {
+      var seen = Object.create(null);
+      s = s.split("\n").filter(function (l) {
+        if (l.trim() === "") return true;
+        if (seen[l]) return false;
+        seen[l] = true;
+        return true;
+      }).join("\n");
+    }
+    if (state.collapse) s = collapseBlank(s);
+    if (state.trimDoc) s = trimDoc(s);
+
+    return s;
+  }
+
+  /* ---------- DOM ---------- */
+
+  var input = document.getElementById("input");
+  var output = document.getElementById("output");
+  var optionsEl = document.getElementById("options");
+  var copyBtn = document.getElementById("btn-copy");
+  var clearBtn = document.getElementById("btn-clear");
+  var sampleBtn = document.getElementById("btn-sample");
+  var statChars = document.getElementById("stat-chars");
+  var statLines = document.getElementById("stat-lines");
+  var statBlank = document.getElementById("stat-blank");
+  var statCjk = document.getElementById("stat-cjk");
+
+  OPTIONS.forEach(function (o) {
+    var label = document.createElement("label");
+    label.className = "chip";
+    label.title = o.desc;
+    label.innerHTML = '<input type="checkbox"' + (o.on ? " checked" : "") + ' data-id="' + o.id + '"><span class="dot">✓</span>' + o.label;
+    optionsEl.appendChild(label);
+  });
+
+  optionsEl.addEventListener("change", function (e) {
+    var box = e.target;
+    if (!box || box.type !== "checkbox") return;
+    state[box.getAttribute("data-id")] = box.checked;
+    render();
+  });
+
+  function updateStats(s) {
+    statChars.textContent = s.length.toLocaleString();
+    var lines = s === "" ? 0 : s.split("\n").length;
+    statLines.textContent = lines.toLocaleString();
+    statBlank.textContent = (s.match(/^\s*$/gm) || []).length.toLocaleString();
+    statCjk.textContent = (s.match(/[\u4E00-\u9FFF]/g) || []).length.toLocaleString();
+  }
+
+  function render() {
+    var result = clean(input.value);
+    output.textContent = result;
+    updateStats(result);
+  }
+
+  var raf = 0;
+  input.addEventListener("input", function () {
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(render);
+  });
+
+  function copyResult() {
+    var text = output.textContent;
+    if (!text) return;
+    var done = function () {
+      copyBtn.textContent = "已复制";
+      copyBtn.classList.add("done");
+      setTimeout(function () {
+        copyBtn.textContent = "复制结果";
+        copyBtn.classList.remove("done");
+      }, 1200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); done(); } catch (err) {}
+      document.body.removeChild(ta);
+    }
+  }
+
+  copyBtn.addEventListener("click", copyResult);
+
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      copyResult();
+    }
+  });
+
+  clearBtn.addEventListener("click", function () {
+    input.value = "";
+    render();
+    input.focus();
+  });
+
+  var SAMPLE = [
+    "　　这是从网页复制下来的一段文字，开头带有全角空格。",
+    "",
+    "",
+    "",
+    "它还带着零宽字符\u200B和软连字符\u00AD，肉眼看不见但会捣乱。",
+    "而且这一行被",
+    "硬换行拆成了两段，需要接回去。",
+    "",
+    "English words混在中文里，A.I. 和 2026 年这样的组合都应该加空格。",
+    "",
+    "重复的行会出现在下面：",
+    "这一行是重复的。",
+    "这一行是重复的。",
+    "",
+    "最后一行！"
+  ].join("\n");
+
+  sampleBtn.addEventListener("click", function () {
+    input.value = SAMPLE;
+    render();
+    input.focus();
+  });
+
+  // 首次渲染
+  render();
+  input.focus();
+})();
+</script>
+</body>
+</html>
