@@ -17,12 +17,26 @@
     --accent: #4f46e5;
     --accent-soft: #eef0ff;
     --ok: #067647;
+    --warn: #b54708;
+    --warn-soft: #fff6ed;
     --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     --radius: 12px;
   }
+  [data-theme="dark"] {
+    --bg: #0e1014;
+    --card: #161920;
+    --ink: #e7e9ee;
+    --muted: #98a1b0;
+    --line: #262a33;
+    --accent: #8b93ff;
+    --accent-soft: #1d2030;
+    --ok: #4ade80;
+    --warn: #f0b072;
+    --warn-soft: #2a2018;
+  }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
       --bg: #0e1014;
       --card: #161920;
       --ink: #e7e9ee;
@@ -31,6 +45,8 @@
       --accent: #8b93ff;
       --accent-soft: #1d2030;
       --ok: #4ade80;
+      --warn: #f0b072;
+      --warn-soft: #2a2018;
     }
   }
   * { box-sizing: border-box; }
@@ -45,15 +61,16 @@
     flex-direction: column;
   }
   header {
-    padding: 22px 24px 14px;
+    padding: 20px 24px 12px;
     max-width: 1280px;
     width: 100%;
     margin: 0 auto;
     display: flex;
-    align-items: baseline;
-    gap: 14px;
+    align-items: center;
+    gap: 12px;
     flex-wrap: wrap;
   }
+  .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   header h1 {
     font-size: 20px;
     margin: 0;
@@ -65,6 +82,7 @@
     color: var(--muted);
     font-size: 13px;
   }
+  .head-tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
   main {
     flex: 1;
     width: 100%;
@@ -73,7 +91,7 @@
     padding: 0 24px 8px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
     min-height: 0;
   }
   .options {
@@ -95,7 +113,7 @@
     transition: border-color .15s, background .15s;
   }
   .chip:hover { border-color: var(--accent); }
-  .chip input { display: none; }
+  .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .chip .dot {
     width: 14px; height: 14px;
     border-radius: 4px;
@@ -105,24 +123,23 @@
     line-height: 1;
     color: transparent;
     transition: background .15s, border-color .15s, color .15s;
+    flex: none;
   }
-  .chip input:checked + .dot {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
-  }
-  .chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .chip.on { border-color: var(--accent); background: var(--accent-soft); }
+  .chip.on .dot { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .panes {
     flex: 1;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 14px;
+    gap: 12px;
     min-height: 0;
   }
   @media (max-width: 860px) {
     .panes { grid-template-columns: 1fr; }
     body { height: auto; }
+    .head-tools { margin-left: 0; width: 100%; }
   }
   .pane {
     background: var(--card);
@@ -132,13 +149,15 @@
     flex-direction: column;
     min-height: 260px;
     overflow: hidden;
+    position: relative;
   }
+  .pane.dragover { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
   .pane-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 9px 12px;
+    padding: 8px 12px;
     border-bottom: 1px solid var(--line);
     font-size: 12px;
     color: var(--muted);
@@ -163,7 +182,8 @@
     overflow: auto;
     tab-size: 4;
   }
-  textarea::placeholder { color: var(--muted); opacity: .7; }
+  textarea::placeholder { color: var(--muted); opacity: .75; }
+  textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   button {
     font: inherit;
     font-size: 12.5px;
@@ -176,21 +196,20 @@
     transition: background .15s, border-color .15s, color .15s;
   }
   button:hover { border-color: var(--accent); color: var(--accent); }
-  button.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
-  }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button.primary:hover { filter: brightness(1.08); color: #fff; }
   button.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
   footer {
     max-width: 1280px;
     width: 100%;
     margin: 0 auto;
     padding: 10px 24px 16px;
     display: flex;
-    gap: 18px;
+    gap: 16px;
     flex-wrap: wrap;
+    align-items: center;
     color: var(--muted);
     font-size: 12px;
   }
@@ -205,20 +224,50 @@
     padding: 1px 5px;
     color: var(--muted);
   }
+  .notice {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--warn);
+    background: var(--warn-soft);
+    color: var(--warn);
+    border-radius: 10px;
+    font-size: 12.5px;
+  }
+  .notice.show { display: flex; }
+  .notice button { border-color: var(--warn); color: var(--warn); background: transparent; }
+  .tag { opacity: .6; font-size: 11px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>Clean<span>My</span>Text</h1>
-  <p>粘贴 → 一键清洗 → 复制。纯前端运行，文字不会离开你的浏览器。</p>
+  <div class="brand">
+    <h1>Clean<span>My</span>Text</h1>
+    <p>粘贴 → 一键清洗 → 复制。纯前端运行，文字不会离开浏览器。</p>
+  </div>
+  <div class="head-tools">
+    <button id="btn-import" type="button" title="导入 txt / md 文件">导入文件</button>
+    <button id="btn-theme" type="button" title="切换主题" aria-label="切换主题">主题：跟随系统</button>
+  </div>
 </header>
 
 <main>
-  <section class="options" id="options"></section>
+  <section class="options" id="options" aria-label="清洗选项"></section>
+
+  <div class="notice" id="notice" role="status">
+    <span id="notice-text">内容较大，实时处理可能会卡顿。</span>
+    <button id="btn-force" type="button">仍要处理</button>
+  </div>
 
   <section class="panes">
-    <div class="pane">
+    <div class="pane" id="pane-in">
       <div class="pane-head">
         <b>原文</b>
         <div class="actions">
@@ -226,13 +275,15 @@
           <button id="btn-clear" type="button">清空</button>
         </div>
       </div>
-      <textarea id="input" placeholder="从网页、PDF、微信里复制一段文字，粘贴到这里…" spellcheck="false"></textarea>
+      <label class="sr-only" for="input">待清洗的文字</label>
+      <textarea id="input" placeholder="从网页、PDF、微信里复制一段文字，粘贴到这里…（也可以把 txt / md 文件拖进来）" spellcheck="false"></textarea>
     </div>
 
     <div class="pane">
       <div class="pane-head">
         <b>清洗后</b>
         <div class="actions">
+          <button id="btn-apply" type="button" title="把结果写回左边，继续清洗">写回</button>
           <button id="btn-copy" class="primary" type="button">复制结果</button>
         </div>
       </div>
@@ -246,45 +297,91 @@
   <span>行数 <b id="stat-lines">0</b></span>
   <span>空行 <b id="stat-blank">0</b></span>
   <span>汉字 <b id="stat-cjk">0</b></span>
-  <span class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 复制</span>
+  <span id="stat-delta" class="tag"></span>
+  <span class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 复制 · <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Enter</kbd> 写回</span>
 </footer>
+
+<input type="file" id="file" accept=".txt,.md,.markdown,.csv,.json,.log,text/*" class="sr-only" tabindex="-1">
 
 <script>
 (function () {
   "use strict";
 
+  var VERSION = "1.1.0";
+  var MAX_AUTO = 1000000;   // 超过这个字符数不自动处理，避免卡死
+
   var OPTIONS = [
-    { id: "trimLines",    label: "去行首尾空格", desc: "每行开头和结尾的空白", on: true },
-    { id: "trimDoc",      label: "去首尾空行",   desc: "文档开头和结尾的空行", on: true },
-    { id: "collapse",     label: "合并连续空行", desc: "多个空行压成一个", on: true },
-    { id: "invisible",    label: "移除不可见字符", desc: "零宽字符、BOM、软连字符等", on: true },
-    { id: "fullToHalf",   label: "全角转半角",   desc: "ＡＢＣ１２３，。→ ABC123,.", on: false },
-    { id: "quotes",       label: "引号转直引号", desc: "“ ” ‘ ’ → \" '", on: false },
-    { id: "cjkSpace",     label: "中英文加空格", desc: "在中文和英文/数字之间插空格", on: false },
-    { id: "mergeWrap",    label: "合并硬换行",   desc: "把被换行拆断的句子接回去", on: false },
-    { id: "extraSpaces",  label: "合并多余空格", desc: "行内连续空格压成一个", on: false },
-    { id: "dedupe",       label: "去重复行",     desc: "删除内容完全相同的行", on: false }
+    { id: "trimLines",   label: "去行首尾空格", desc: "每行开头和结尾的空白", on: true },
+    { id: "trimDoc",     label: "去首尾空行",   desc: "文档开头和结尾的空行", on: true },
+    { id: "collapse",    label: "合并连续空行", desc: "多个空行压成一个", on: true },
+    { id: "invisible",   label: "移除不可见字符", desc: "零宽字符、BOM、软连字符等（保留 emoji 连接符）", on: true },
+    { id: "fullToHalf",  label: "全角转半角",   desc: "ＡＢＣ１２３，。→ ABC123,.", on: false },
+    { id: "quotes",      label: "引号转直引号", desc: "“ ” ‘ ’ → \" '", on: false },
+    { id: "cjkSpace",    label: "中英文加空格", desc: "在中文和英文/数字之间插空格", on: false },
+    { id: "mergeWrap",   label: "合并硬换行",   desc: "把被换行拆断的句子接回去（跳过代码块和列表）", on: false },
+    { id: "extraSpaces", label: "合并多余空格", desc: "行内连续空格压成一个（跳过代码块和表格）", on: false },
+    { id: "dedupe",      label: "去重复行",     desc: "删除内容完全相同的行（跳过代码块）", on: false }
   ];
 
   var state = {};
+  var storageKey = "cleanmytext.options";
+
   OPTIONS.forEach(function (o) { state[o.id] = o.on; });
+
+  /* 恢复上次的选项 */
+  try {
+    var saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    OPTIONS.forEach(function (o) {
+      if (typeof saved[o.id] === "boolean") state[o.id] = saved[o.id];
+    });
+  } catch (err) { /* localStorage 不可用时静默忽略 */ }
+
+  function persist() {
+    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (err) {}
+  }
+
+  /* ---------- 代码块感知 ---------- */
+
+  // 返回每行是否处于 ``` 或 ~~~ 围栏内（围栏行本身算"边界"，按普通行处理）
+  function fenceMap(lines) {
+    var map = new Array(lines.length);
+    var inside = false;
+    for (var i = 0; i < lines.length; i++) {
+      var t = lines[i].replace(/^[\s\u3000]+/, "");
+      if (/^(```|~~~)/.test(t)) {
+        map[i] = inside;      // 收尾围栏仍属于代码块内
+        inside = !inside;     // 开/闭翻转
+      } else {
+        map[i] = inside;
+      }
+    }
+    return map;
+  }
+
+  // 只对围栏外的行应用 fn
+  function mapOutside(lines, map, fn) {
+    var out = new Array(lines.length);
+    for (var i = 0; i < lines.length; i++) {
+      out[i] = map[i] ? lines[i] : fn(lines[i], i, lines);
+    }
+    return out;
+  }
 
   /* ---------- 纯函数：清洗管线 ---------- */
 
+  // 零宽与方向控制符；刻意保留 U+200D（ZWJ），否则 emoji 组合会被拆散
+  var INVISIBLE = /[\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD\u180E]/g;
+  var CTRL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+
   function stripInvisible(s) {
-    // 零宽、方向控制符、BOM、软连字符
-    s = s.replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD\u180E]/g, "");
-    // 除 \n \t 之外的控制字符
-    s = s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
-    return s;
+    return s.replace(INVISIBLE, "").replace(CTRL, "");
   }
 
-  // 中文标点没有"全角 ASCII"对应物，需要单独映射
   var CJK_PUNCT = {
     "\u3002": ".",  "\u3001": ",",  "\u300A": "<",  "\u300B": ">",
     "\u3008": "<",  "\u3009": ">",  "\u3010": "[",  "\u3011": "]",
     "\u201C": '"',  "\u201D": '"',  "\u2018": "'",  "\u2019": "'",
-    "\u2014": "-",  "\u2026": "...", "\u00B7": ".", "\uFF5E": "~"
+    "\u2014": "-",  "\u2026": "...", "\u00B7": "."
   };
 
   function toHalfWidth(s) {
@@ -292,11 +389,11 @@
     for (var i = 0; i < s.length; i++) {
       var ch = s.charAt(i);
       var c = s.charCodeAt(i);
-      if (c === 0x3000) {                       // 表意空格
+      if (c === 0x3000) {
         out += " ";
-      } else if (c >= 0xFF01 && c <= 0xFF5E) {  // 全角 ASCII
+      } else if (c >= 0xFF01 && c <= 0xFF5E) {
         out += String.fromCharCode(c - 0xFEE0);
-      } else if (CJK_PUNCT[ch] !== undefined) { // 中文标点
+      } else if (CJK_PUNCT[ch] !== undefined) {
         out += CJK_PUNCT[ch];
       } else {
         out += ch;
@@ -313,73 +410,134 @@
 
   var CJK = "\u4E00-\u9FFF\u3400-\u4DBF\u3040-\u30FF\uAC00-\uD7AF";
   var LATIN = "A-Za-z0-9";
+  var RE_CJK_LATIN = new RegExp("([" + CJK + "])([" + LATIN + "])", "g");
+  var RE_LATIN_CJK = new RegExp("([" + LATIN + "])([" + CJK + "])", "g");
 
   function addCjkSpace(s) {
-    var re1 = new RegExp("([" + CJK + "])([" + LATIN + "])", "g");
-    var re2 = new RegExp("([" + LATIN + "])([" + CJK + "])", "g");
-    var re3 = new RegExp("([" + CJK + "])([%$\\)\\]\\}\\,\\.\\;\\:\\!\\?])", "g");
-    var re4 = new RegExp("([\\(\\[\\{])([" + CJK + "])", "g");
-    return s
-      .replace(re1, "$1 $2")
-      .replace(re2, "$1 $2")
-      .replace(re3, "$1$2")
-      .replace(re4, "$1$2");
+    // 不碰 URL 与邮箱：先保护，再还原
+    var tokens = [];
+    var masked = s.replace(/\b(?:https?:\/\/|www\.)[^\s\u4E00-\u9FFF]+|[\w.+-]+@[\w-]+\.[\w.-]+/g, function (m) {
+      tokens.push(m);
+      return "\u0000" + (tokens.length - 1) + "\u0000";
+    });
+    masked = masked.replace(RE_CJK_LATIN, "$1 $2").replace(RE_LATIN_CJK, "$1 $2");
+    // 占位符与中文相邻时也要留空格
+    masked = masked.replace(new RegExp("([" + CJK + "])(\\u0000)", "g"), "$1 $2");
+    masked = masked.replace(new RegExp("(\\u0000)([" + CJK + "])", "g"), "$1 $2");
+    return masked.replace(/\u0000(\d+)\u0000/g, function (_, i) { return tokens[+i]; });
   }
 
-  // 行尾是句末标点（中英文都算）、下一行是空行/列表/标题时，不合并
   var TERMINAL = /[。！？；：…\.\!\?\;\:,"'）)\]】」』》>]$/;
-  var LISTY = /^(\s*[-*+•·>|]|\s*\d+[.)、]|\s*#{1,6}\s|\s*```|\s*\|)/;
+  var LISTY = /^(\s*[-*+•·>|]|\s*\d+[.)、]|\s*#{1,6}\s|\s*```|\s*~~~|\s*\|)/;
 
-  function mergeHardWrap(s) {
-    var lines = s.split("\n");
+  function mergeHardWrap(lines, map) {
     var out = [];
     for (var i = 0; i < lines.length; i++) {
       var cur = lines[i];
-      while (i + 1 < lines.length) {
+      if (map[i]) { out.push(cur); continue; }   // 代码块内原样保留
+      while (i + 1 < lines.length && !map[i + 1]) {
         var next = lines[i + 1];
         if (cur.trim() === "" || next.trim() === "") break;
         if (TERMINAL.test(cur)) break;
         if (LISTY.test(next)) break;
-        var needSpace = /[A-Za-z0-9,;:]$/.test(cur) && /^[A-Za-z0-9]/.test(next.trim());
-        cur = cur.replace(/\s+$/, "") + (needSpace ? " " : "") + next.trim();
+        // 续行以中文标点开头时，不再补空格
+        var lead = next.trim().charAt(0);
+        var needSpace = /[A-Za-z0-9,;:]$/.test(cur) && /^[A-Za-z0-9]/.test(lead);
+        if (/^[，。、；：）】」』》！？]/.test(lead)) {
+          cur = cur.replace(/\s+$/, "") + next.trim();
+        } else {
+          cur = cur.replace(/\s+$/, "") + (needSpace ? " " : "") + next.trim();
+        }
         i++;
       }
       out.push(cur);
     }
-    return out.join("\n");
+    return out;
   }
 
-  function collapseBlank(s) {
-    return s.replace(/\n{3,}/g, "\n\n");
+  function collapseBlank(lines, map) {
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+      if (!map[i] && lines[i].trim() === "" && out.length && out[out.length - 1].trim() === "" && !map[i - 1]) {
+        continue;   // 上一行已经是空行且都不在代码块里 → 丢弃
+      }
+      out.push(lines[i]);
+    }
+    return out;
   }
 
-  function trimDoc(s) {
-    return s.replace(/^\s*\n+/, "").replace(/\n+\s*$/, "");
+  function trimDocLines(lines) {
+    var start = 0, end = lines.length;
+    while (start < end && lines[start].trim() === "") start++;
+    while (end > start && lines[end - 1].trim() === "") end--;
+    return lines.slice(start, end);
+  }
+
+  function dedupeLines(lines, map) {
+    var seen = Object.create(null);
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i];
+      if (map[i] || l.trim() === "") { out.push(l); continue; }
+      if (seen[l]) continue;
+      seen[l] = true;
+      out.push(l);
+    }
+    return out;
+  }
+
+  // 看起来像表格/对齐文本的行，不要动行内空格
+  function looksAligned(line) {
+    if (line.indexOf("|") >= 0) return true;
+    if (/^[\s\u3000]{2,}\S/.test(line)) return true;   // 有缩进，可能是代码
+    if (/\t/.test(line)) return true;
+    return false;
   }
 
   function clean(text) {
     var s = text.replace(/\r\n?/g, "\n");
 
     if (state.invisible) s = stripInvisible(s);
-    if (state.fullToHalf) s = toHalfWidth(s);
-    if (state.quotes) s = straightQuotes(s);
-    if (state.trimLines) s = s.split("\n").map(function (l) { return l.replace(/^[ \t\u3000]+|[ \t\u3000]+$/g, ""); }).join("\n");
-    if (state.extraSpaces) s = s.split("\n").map(function (l) { return l.replace(/([^\s])[ \t]{2,}/g, "$1 "); }).join("\n");
-    if (state.mergeWrap) s = mergeHardWrap(s);
-    if (state.cjkSpace) s = addCjkSpace(s);
-    if (state.dedupe) {
-      var seen = Object.create(null);
-      s = s.split("\n").filter(function (l) {
-        if (l.trim() === "") return true;
-        if (seen[l]) return false;
-        seen[l] = true;
-        return true;
-      }).join("\n");
-    }
-    if (state.collapse) s = collapseBlank(s);
-    if (state.trimDoc) s = trimDoc(s);
 
-    return s;
+    var lines = s.split("\n");
+    var map = fenceMap(lines);
+
+    if (state.fullToHalf) {
+      lines = mapOutside(lines, map, toHalfWidth);
+    }
+    if (state.quotes) {
+      lines = mapOutside(lines, map, straightQuotes);
+    }
+    if (state.trimLines) {
+      lines = mapOutside(lines, map, function (l) {
+        return l.replace(/^[ \t\u3000]+|[ \t\u3000]+$/g, "");
+      });
+    }
+    if (state.extraSpaces) {
+      lines = mapOutside(lines, map, function (l) {
+        if (looksAligned(l)) return l;
+        return l.replace(/([^\s])[ \t]{2,}(?=\S)/g, "$1 ");
+      });
+    }
+    if (state.mergeWrap) {
+      lines = mergeHardWrap(lines, map);
+      map = fenceMap(lines);   // 合并后行数变了，重算围栏
+    }
+    if (state.cjkSpace) {
+      lines = mapOutside(lines, map, addCjkSpace);
+    }
+    if (state.dedupe) {
+      lines = dedupeLines(lines, map);
+      map = fenceMap(lines);
+    }
+    if (state.collapse) {
+      lines = collapseBlank(lines, map);
+    }
+    if (state.trimDoc) {
+      lines = trimDocLines(lines);
+    }
+
+    return lines.join("\n");
   }
 
   /* ---------- DOM ---------- */
@@ -390,86 +548,153 @@
   var copyBtn = document.getElementById("btn-copy");
   var clearBtn = document.getElementById("btn-clear");
   var sampleBtn = document.getElementById("btn-sample");
+  var applyBtn = document.getElementById("btn-apply");
+  var importBtn = document.getElementById("btn-import");
+  var themeBtn = document.getElementById("btn-theme");
+  var fileEl = document.getElementById("file");
+  var noticeEl = document.getElementById("notice");
+  var noticeText = document.getElementById("notice-text");
+  var forceBtn = document.getElementById("btn-force");
+  var paneIn = document.getElementById("pane-in");
   var statChars = document.getElementById("stat-chars");
   var statLines = document.getElementById("stat-lines");
   var statBlank = document.getElementById("stat-blank");
   var statCjk = document.getElementById("stat-cjk");
+  var statDelta = document.getElementById("stat-delta");
 
+  var chips = {};
   OPTIONS.forEach(function (o) {
     var label = document.createElement("label");
-    label.className = "chip";
+    label.className = "chip" + (state[o.id] ? " on" : "");
     label.title = o.desc;
-    label.innerHTML = '<input type="checkbox"' + (o.on ? " checked" : "") + ' data-id="' + o.id + '"><span class="dot">✓</span>' + o.label;
+    var box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = state[o.id];
+    box.setAttribute("data-id", o.id);
+    box.setAttribute("aria-label", o.label);
+    var dot = document.createElement("span");
+    dot.className = "dot";
+    dot.textContent = "✓";
+    var text = document.createElement("span");
+    text.textContent = o.label;
+    label.appendChild(box);
+    label.appendChild(dot);
+    label.appendChild(text);
     optionsEl.appendChild(label);
+    chips[o.id] = label;
   });
 
   optionsEl.addEventListener("change", function (e) {
     var box = e.target;
     if (!box || box.type !== "checkbox") return;
-    state[box.getAttribute("data-id")] = box.checked;
+    var id = box.getAttribute("data-id");
+    state[id] = box.checked;
+    chips[id].classList.toggle("on", box.checked);
+    persist();
     render();
   });
 
-  function updateStats(s) {
-    statChars.textContent = s.length.toLocaleString();
-    var lines = s === "" ? 0 : s.split("\n").length;
+  var lastInputLen = 0;
+  var largeText = false;
+
+  function updateStats(result) {
+    statChars.textContent = result.length.toLocaleString();
+    var lines = result === "" ? 0 : result.split("\n").length;
     statLines.textContent = lines.toLocaleString();
-    statBlank.textContent = (s.match(/^\s*$/gm) || []).length.toLocaleString();
-    statCjk.textContent = (s.match(/[\u4E00-\u9FFF]/g) || []).length.toLocaleString();
+    statBlank.textContent = (result.match(/^[ \t\u3000]*$/gm) || []).length.toLocaleString();
+    statCjk.textContent = (result.match(/[\u4E00-\u9FFF]/g) || []).length.toLocaleString();
+    var delta = lastInputLen - result.length;
+    statDelta.textContent = (lastInputLen && delta > 0) ? "−" + delta.toLocaleString() + " 字符" : "";
   }
 
-  function render() {
-    var result = clean(input.value);
+  function render(force) {
+    var value = input.value;
+    lastInputLen = value.length;
+
+    if (!force && value.length > MAX_AUTO) {
+      largeText = true;
+      noticeText.textContent = "内容有 " + value.length.toLocaleString() + " 个字符，实时处理可能卡顿。";
+      noticeEl.classList.add("show");
+      output.textContent = "";
+      updateStats("");
+      return;
+    }
+    noticeEl.classList.remove("show");
+
+    var started = performance.now();
+    var result = clean(value);
+    var cost = performance.now() - started;
     output.textContent = result;
     updateStats(result);
+    if (cost > 200) {
+      statDelta.textContent += " · 处理 " + Math.round(cost) + "ms";
+    }
   }
 
   var raf = 0;
   input.addEventListener("input", function () {
     if (raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(render);
+    raf = requestAnimationFrame(function () { render(false); });
   });
+
+  forceBtn.addEventListener("click", function () { render(true); });
+
+  function flash(btn, text) {
+    var old = btn.textContent;
+    btn.textContent = text;
+    btn.classList.add("done");
+    setTimeout(function () {
+      btn.textContent = old;
+      btn.classList.remove("done");
+    }, 1200);
+  }
 
   function copyResult() {
     var text = output.textContent;
     if (!text) return;
-    var done = function () {
-      copyBtn.textContent = "已复制";
-      copyBtn.classList.add("done");
-      setTimeout(function () {
-        copyBtn.textContent = "复制结果";
-        copyBtn.classList.remove("done");
-      }, 1200);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, fallback);
-    } else {
-      fallback();
-    }
-    function fallback() {
+    var fallback = function () {
       var ta = document.createElement("textarea");
       ta.value = text;
       ta.style.position = "fixed";
       ta.style.opacity = "0";
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand("copy"); done(); } catch (err) {}
+      try { document.execCommand("copy"); flash(copyBtn, "已复制"); } catch (err) {}
       document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        flash(copyBtn, "已复制");
+      }, fallback);
+    } else {
+      fallback();
     }
   }
 
   copyBtn.addEventListener("click", copyResult);
 
+  applyBtn.addEventListener("click", function () {
+    var text = output.textContent;
+    if (!text) return;
+    input.value = text;
+    render(true);
+    flash(applyBtn, "已写回");
+    input.focus();
+  });
+
   document.addEventListener("keydown", function (e) {
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-      e.preventDefault();
+    if (!(e.ctrlKey || e.metaKey) || e.key !== "Enter") return;
+    e.preventDefault();
+    if (e.shiftKey) {
+      applyBtn.click();
+    } else {
       copyResult();
     }
   });
 
   clearBtn.addEventListener("click", function () {
     input.value = "";
-    render();
+    render(false);
     input.focus();
   });
 
@@ -483,6 +708,12 @@
     "硬换行拆成了两段，需要接回去。",
     "",
     "English words混在中文里，A.I. 和 2026 年这样的组合都应该加空格。",
+    "链接 https://example.com/path 不能被拆开。",
+    "",
+    "```js",
+    "const a = 1;",
+    "const b = 2;   // 这里的缩进和空格不要动",
+    "```",
     "",
     "重复的行会出现在下面：",
     "这一行是重复的。",
@@ -492,14 +723,85 @@
   ].join("\n");
 
   sampleBtn.addEventListener("click", function () {
+    if (input.value.trim() && !confirm("替换当前内容为示例文本？")) return;
     input.value = SAMPLE;
-    render();
+    render(true);
     input.focus();
   });
 
-  // 首次渲染
-  render();
+  /* ---------- 文件导入 ---------- */
+
+  function loadFile(file) {
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      alert("文件超过 8 MB，可能不是纯文本。");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      input.value = String(reader.result || "");
+      render(false);
+      input.focus();
+    };
+    reader.onerror = function () { alert("读取失败：" + reader.error); };
+    reader.readAsText(file, "utf-8");
+  }
+
+  importBtn.addEventListener("click", function () { fileEl.click(); });
+  fileEl.addEventListener("change", function () {
+    loadFile(fileEl.files && fileEl.files[0]);
+    fileEl.value = "";
+  });
+
+  ["dragenter", "dragover"].forEach(function (evt) {
+    paneIn.addEventListener(evt, function (e) {
+      e.preventDefault();
+      paneIn.classList.add("dragover");
+    });
+  });
+  ["dragleave", "drop"].forEach(function (evt) {
+    paneIn.addEventListener(evt, function (e) {
+      e.preventDefault();
+      paneIn.classList.remove("dragover");
+    });
+  });
+  paneIn.addEventListener("drop", function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) loadFile(f);
+  });
+
+  /* ---------- 主题 ---------- */
+
+  var THEMES = ["auto", "light", "dark"];
+  var THEME_LABEL = { auto: "跟随系统", light: "浅色", dark: "深色" };
+  var theme = "auto";
+  try { theme = localStorage.getItem("cleanmytext.theme") || "auto"; } catch (err) {}
+  if (THEMES.indexOf(theme) < 0) theme = "auto";
+
+  function applyTheme() {
+    if (theme === "auto") {
+      document.documentElement.removeAttribute("data-theme");
+    } else {
+      document.documentElement.setAttribute("data-theme", theme);
+    }
+    themeBtn.textContent = "主题：" + THEME_LABEL[theme];
+    try { localStorage.setItem("cleanmytext.theme", theme); } catch (err) {}
+  }
+
+  themeBtn.addEventListener("click", function () {
+    theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    applyTheme();
+  });
+
+  applyTheme();
+
+  /* ---------- 启动 ---------- */
+
+  render(false);
   input.focus();
+
+  // 版本号写进页面，方便确认部署的是哪一版
+  document.title = "CleanMyText v" + VERSION + " · 一键清洗网页文字";
 })();
 </script>
 </body>
