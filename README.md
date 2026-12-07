@@ -4,7 +4,7 @@
 
 > 一键清洗从网页、PDF、微信里复制出来的脏文字。纯前端，不上传，不留痕。
 
-**在线使用（国内可访问）:** https://clean-my-text.pages.dev/
+**在线使用（国内可访问）:** https://clean-my-text-tim.pages.dev/
 
 **GitHub Pages:** https://timwu172.github.io/clean-my-text/
 
@@ -175,7 +175,7 @@ mergeHardWrap("one line\ncontinued") // => "one line continued"
 
 ## 使用
 
-**在线版：** 打开 [clean-my-text.pages.dev](https://clean-my-text.pages.dev/)（国内可直接访问）
+**在线版：** 打开 [clean-my-text-tim.pages.dev](https://clean-my-text-tim.pages.dev/)（国内可直接访问）
 
 **本地版：**
 
