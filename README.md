@@ -4,7 +4,11 @@
 
 > 一键清洗从网页、PDF、微信里复制出来的脏文字。纯前端，不上传，不留痕。
 
-**Live Demo:** https://timwu172.github.io/clean-my-text/
+**在线使用（国内可访问）:** https://clean-my-text.pages.dev/
+
+**GitHub Pages:** https://timwu172.github.io/clean-my-text/
+
+![CleanMyText 界面截图](docs/screenshot.png)
 
 粘贴一段文字，右边立刻得到干净的版本。没有广告，不用登录，不用安装。
 
@@ -55,6 +59,15 @@ URL 和邮箱在加空格时会被保护，不会被拆开。emoji 的零宽连�
 - **大文本保护**：内容超过 100 万字符时不自动处理，避免卡顿
 
 ## 更新日志
+
+### v1.2.1
+
+**修复 / 打磨**
+
+- 撤销栈加了总字符上限（8 MB），粘贴超大文本后不会把内存吃满
+- 结果区不再对读屏软件逐字播报，改为操作后播报一次（复制 / 写回 / 撤销 / 预设）
+- 文本框关闭移动端自动大写与自动纠错，输入英文时不会首字母自动大写
+- 补充 `color-scheme` 声明，深色模式下表单控件跟随主题
 
 ### v1.2.0
 
@@ -162,7 +175,7 @@ mergeHardWrap("one line\ncontinued") // => "one line continued"
 
 ## 使用
 
-**在线版：** 打开 [Live Demo](https://timwu172.github.io/clean-my-text/)
+**在线版：** 打开 [clean-my-text.pages.dev](https://clean-my-text.pages.dev/)（国内可直接访问）
 
 **本地版：**
 

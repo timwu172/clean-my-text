@@ -2,9 +2,11 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Cpath d='M18 22h28M18 32h28' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M20 45l8 8 18-18' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1014" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <title>CleanMyText · 一键清洗网页文字</title>
 <meta name="description" content="去除多余空行、全角转半角、中英文之间自动加空格。纯前端运行，文字不会上传到任何服务器。">
 <meta property="og:title" content="CleanMyText · 一键清洗网页文字">
@@ -303,7 +305,7 @@
         </div>
       </div>
       <label class="sr-only" for="input">待清洗的文字</label>
-      <textarea id="input" placeholder="从网页、PDF、微信里复制一段文字，粘贴到这里…（也可以把 txt / md 文件拖进来）" spellcheck="false"></textarea>
+      <textarea id="input" placeholder="从网页、PDF、微信里复制一段文字，粘贴到这里…（也可以把 txt / md 文件拖进来）" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
     </div>
 
     <div class="pane">
@@ -315,7 +317,7 @@
           <button id="btn-copy" class="primary" type="button">复制结果</button>
         </div>
       </div>
-      <pre id="output" aria-live="polite"></pre>
+      <pre id="output"></pre>
     </div>
   </section>
 </main>
@@ -331,13 +333,14 @@
 </footer>
 
 <input type="file" id="file" accept=".txt,.md,.markdown,.csv,.json,.log,text/*" class="sr-only" tabindex="-1">
+<div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
   "use strict";
 
   /* ==== CORE START ==== */
-  var VERSION = "1.2.0";
+  var VERSION = "1.2.1";
   var MAX_AUTO = 1000000;      // 超过这个字符数不自动处理，避免卡死界面
   var MIN_MERGE_LEN = 8;       // 短于此长度的行不参与「合并硬换行」，避免把标题拼进正文
 
@@ -615,6 +618,14 @@
   var statCjk = document.getElementById("stat-cjk");
   var statWords = document.getElementById("stat-words");
   var statDelta = document.getElementById("stat-delta");
+  var srStatus = document.getElementById("sr-status");
+
+  function announce(msg) {
+    if (!srStatus) return;
+    srStatus.textContent = "";
+    // 下一帧再写入，确保读屏软件能感知到变化
+    setTimeout(function () { srStatus.textContent = msg; }, 30);
+  }
 
   var chips = {};
   OPTIONS.forEach(function (o) {
@@ -734,6 +745,7 @@
     if (!btn.dataset.label) btn.dataset.label = btn.textContent;
     btn.textContent = text;
     btn.classList.add("done");
+    announce(text);
     clearTimeout(btn._flashTimer);
     btn._flashTimer = setTimeout(function () {
       btn.textContent = btn.dataset.label;
@@ -771,10 +783,19 @@
 
   var undoStack = [];
   var UNDO_LIMIT = 20;
+  var UNDO_CHARS = 8 * 1024 * 1024;   // 撤销栈总字符上限，防止大文本吃光内存
 
   function pushUndo() {
     undoStack.push(input.value);
     if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+    var total = 0;
+    for (var i = undoStack.length - 1; i >= 0; i--) {
+      total += undoStack[i].length;
+      if (total > UNDO_CHARS) {
+        undoStack.splice(0, i + 1);
+        break;
+      }
+    }
     undoBtn.disabled = false;
   }
 
